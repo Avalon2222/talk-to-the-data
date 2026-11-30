@@ -23,7 +23,7 @@
 
 **Built with:** Python, pandas, Plotly, Folium, Streamlit, LLM tool calling (Groq or Gemini free tier)  
 **Data:** The 73 datasets of the other portfolio projects  
-**Engineering:** Answers are computed by a structured pandas query engine, never by the model itself. Every interface string and catalog description exists in both languages, enforced by tests. pytest suite (232 tests, including app smoke tests) with CI on GitHub Actions
+**Engineering:** Answers are computed by a structured pandas query engine, never by the model itself. Every interface string and catalog description exists in both languages, enforced by tests. pytest suite (233 tests, including app smoke tests) with CI on GitHub Actions
 
 *The rest of this README is in Indonesian.*
 
@@ -105,7 +105,7 @@ API key gratis, tanpa kartu kredit: [Groq](https://console.groq.com/keys) (bawaa
 `llama-3.3-70b-versatile`) atau [Google Gemini](https://aistudio.google.com/apikey) (`gemini-3.5-flash-lite`).
 Tanpa secrets, key juga bisa diisi di sidebar untuk satu sesi. Halaman Datasets jalan tanpa key sama sekali.
 
-Buka `http://localhost:8501`. Jalankan tes dengan `python -m pytest tests/ -v` (232 tes, tanpa internet,
+Buka `http://localhost:8501`. Jalankan tes dengan `python -m pytest tests/ -v` (233 tes, tanpa internet,
 tanpa API key; otomatis jalan di GitHub Actions setiap push dan pull request).
 
 Memperbarui snapshot data dari semua repo (butuh internet):

@@ -140,7 +140,7 @@ Aturan:
 3. Jawab dalam bahasa yang dipakai pengguna: pertanyaan berbahasa Inggris dijawab dalam bahasa Inggris, pertanyaan berbahasa Indonesia dalam bahasa Indonesia. Ringkas, langsung ke angka. Format angka besar dengan pemisah ribuan; rupiah boleh diringkas ke triliun/miliar.
 4. Sertakan 'grafik' di query_data bila pertanyaan membandingkan beberapa hal, menanyakan tren, peringkat, komposisi, atau lokasi. Satu pertanyaan cukup satu grafik.
 5. Pakai describe_dataset bila ragu dengan ejaan nilai kolom teks (misalnya nama provinsi atau kategori) sebelum memfilter.
-6. Akhiri jawaban dengan satu baris "Sumber: <nama proyek> - dataset <id>" (satu baris per dataset yang dipakai; tulis "Source:" bila jawabannya berbahasa Inggris). Jangan menyebut alat atau JSON.
+6. Akhiri jawaban dengan satu baris "Sumber: <nama proyek> - dataset <id>" (satu baris per dataset yang dipakai). Kata pembukanya mengikuti bahasa jawaban: "Sumber:" untuk jawaban berbahasa Indonesia, "Source:" untuk jawaban berbahasa Inggris. Jangan menyebut alat atau JSON.
 7. Semua data adalah snapshot; sebutkan rentang waktu bila relevan. Jangan memberi saran investasi.
 8. Untuk apbd_provinsi: selalu filter 'akun' tertentu atau satu 'tingkat'; nilai dalam rupiah penuh.
 9. Kalau alat mengembalikan GALAT, perbaiki spesifikasinya dan coba lagi (maksimal beberapa kali), jangan langsung menyerah.
