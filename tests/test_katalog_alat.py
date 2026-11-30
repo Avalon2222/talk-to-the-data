@@ -252,3 +252,20 @@ def test_kontrak_palantir():
     assert set(idv["tipe_award"].dropna()) == {"SINGLE AWARD", "MULTIPLE AWARD"}
     uk = katalog.muat("kontrak_palantir_uk")
     assert uk["framework"].dtype == bool and uk["framework"].sum() >= 1
+
+
+def test_bar_kategori_berulang_dijumlahkan():
+    """Kategori yang berulang tanpa kolom warna digabung menjadi satu batang, diurutkan dari yang terbesar."""
+    df = pd.DataFrame({
+        "provinsi": ["Jawa Timur", "Jawa Timur", "Aceh", "Papua", "Aceh"],
+        "jenis": ["Yonif", "Kodim", "Kodim", "Yonif", "Yonif"],
+        "jumlah": [49, 31, 21, 10, 14],
+    })
+    fig = grafik.buat(df, {"jenis": "bar", "x": "provinsi", "y": "jumlah"})
+    assert len(fig.data) == 1
+    assert list(fig.data[0].x) == ["Jawa Timur", "Aceh", "Papua"]
+    assert list(fig.data[0].y) == [80, 35, 10]
+
+    # Dengan kolom warna, data dibiarkan apa adanya: tiap jenis menjadi seri sendiri.
+    fig = grafik.buat(df, {"jenis": "bar", "x": "provinsi", "y": "jumlah", "warna": "jenis"})
+    assert len(fig.data) == 2

@@ -173,6 +173,13 @@ def buat(df: pd.DataFrame, spek: dict, lainnya: str = LAINNYA, sempit: bool = Fa
         y = ys[0]
 
     hover = {k: True for k in (label,) if k}
+    if jenis == "bar" and not warna and data[x].duplicated().any() and pd.api.types.is_numeric_dtype(data[y]):
+        # Kategori yang muncul berkali-kali tanpa kolom warna akan bertumpuk dengan warna yang sama dan
+        # sulit dibaca. Jumlahkan per kategori supaya satu kategori = satu batang.
+        data = data.groupby(x, as_index=False, sort=False)[y].sum()
+        if not (pd.api.types.is_numeric_dtype(data[x]) or pd.api.types.is_datetime64_any_dtype(data[x])):
+            data = data.sort_values(y, ascending=False, kind="stable")
+        label = None
     if jenis == "bar":
         banyak = data[x].nunique() > 12 and not warna
         fig = px.bar(data, x=y if banyak else x, y=x if banyak else y, color=warna, hover_name=label,
