@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src import maskapai, mmsi, wilayah
+from src import katalog_en, maskapai, mmsi, wilayah
 
 DIR_DATA = Path(__file__).resolve().parent.parent / "data"
 AKUN_GITHUB = "Avalon2222"
@@ -550,11 +550,24 @@ _daftar(Proyek(
 
 _daftar(Proyek(
     "eye-of-garuda", "Eye of Garuda", "The archipelago never sleeps. Neither does the eye.",
-    "Konsol globe pertahanan Indonesia: insiden Natuna & latihan bersama, impor senjata SIPRI, pangkalan kapal selam.",
+    "Konsol globe pertahanan Indonesia v1.1: markas TNI sampai Kodim/Yonif, radius tempur, insiden, SIPRI, kapal selam.",
     (
+        _ds("eye-of-garuda", "markas_tni_lengkap", "markas_tni.csv",
+            "198 markas TNI (semua Kodam, Korem, Lantamal, Lanal, Lanud); lebih lengkap dari markas_tni.",
+            {"nama": "nama markas", "matra": "AD/AL/AU/Gabungan", "jenis": "Kodam, Korem, Lanal, Lanud, dsb.",
+             "kota": "kota", "provinsi": "provinsi", "lat": "lintang", "lon": "bujur", "keterangan": "keterangan",
+             "presisi": "osm/manual = titik persis, kota = perkiraan pusat kota"}),
+        _ds("eye-of-garuda", "satuan_ad", "markas_tni_satuan.csv",
+            "716 satuan TNI AD tingkat bawah: 356 Kodim dan 360 Yonif; sebagian besar koordinat perkiraan kota.",
+            {"nama": "nama satuan", "jenis": "Kodim/Yonif", "kota": "kota/kabupaten", "provinsi": "provinsi",
+             "lat": "lintang", "lon": "bujur", "keterangan": "induk satuan", "presisi": "osm = titik persis, kota = perkiraan"}),
+        _ds("eye-of-garuda", "radius_tempur", "radius_tempur.csv",
+            "Radius tempur pesawat tempur TNI AU dari Lanud pangkalannya (F-16, Su-27/30, Hawk, rencana Rafale).",
+            {"lanud": "pangkalan udara", "lat": "lintang", "lon": "bujur", "pesawat": "jenis pesawat",
+             "radius_km": "radius tempur km", "status": "aktif/rencana", "keterangan": "skadron dan asal angka"}),
         _ds("eye-of-garuda", "insiden_latihan", "insiden.csv",
-            "Lini masa insiden Laut Natuna Utara/Ambalat dan latihan bersama multinasional 2005-2025.",
-            {"tanggal": "YYYY-MM", "kategori": "insiden/latihan", "judul": "judul peristiwa", "lat": "lintang",
+            "36 insiden Laut Natuna Utara/Ambalat, latihan bersama, dan pengadaan alutsista 2005-2026.",
+            {"tanggal": "YYYY-MM", "kategori": "insiden/latihan/alutsista", "judul": "judul peristiwa", "lat": "lintang",
              "lon": "bujur", "keterangan": "ringkasan"},
             waktu=("tanggal",)),
         _ds("eye-of-garuda", "impor_senjata_sipri", "sipri_impor.csv",
@@ -776,6 +789,24 @@ def muat(id: str) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
+# Teks tampilan dua bahasa (prompt sistem selalu memakai teks Indonesia)
+# ---------------------------------------------------------------------------
+
+def deskripsi_proyek(id: str, bahasa: str = "id") -> str:
+    """Deskripsi proyek untuk tampilan. Versi Inggris diambil dari katalog_en; kalau belum ada, pakai yang Indonesia."""
+    return (katalog_en.PROYEK.get(id) if bahasa == "en" else None) or PROYEK[id].deskripsi
+
+
+def deskripsi_data(id: str, bahasa: str = "id") -> str:
+    return (katalog_en.DATASET.get(id) if bahasa == "en" else None) or DATASET[id].deskripsi
+
+
+def arti_kolom(id: str, kolom: str, bahasa: str = "id") -> str:
+    arti = DATASET[id].kolom.get(kolom, "")
+    return (katalog_en.KOLOM.get(arti) if bahasa == "en" else None) or arti
+
+
+# ---------------------------------------------------------------------------
 # Deskripsi untuk LLM
 # ---------------------------------------------------------------------------
 
@@ -814,7 +845,7 @@ def deskripsi_dataset(id: str, maks_contoh: int = 15) -> str:
     return "\n".join(baris)
 
 
-def info_snapshot() -> list[dict]:
+def info_snapshot(bahasa: str = "id") -> list[dict]:
     """Ringkasan tiap dataset untuk halaman Datasets di app: baris, kolom, rentang waktu."""
     hasil = []
     for p in PROYEK.values():
@@ -825,5 +856,5 @@ def info_snapshot() -> list[dict]:
                 s = df[d.waktu[0]]
                 rentang = f"{s.min():%d %b %Y} – {s.max():%d %b %Y}"
             hasil.append({"proyek": p.judul, "dataset": d.id, "baris": len(df), "kolom": len(df.columns),
-                          "rentang_waktu": rentang, "deskripsi": d.deskripsi})
+                          "rentang_waktu": rentang, "deskripsi": deskripsi_data(d.id, bahasa)})
     return hasil
