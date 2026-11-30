@@ -163,6 +163,38 @@ def test_grafik_semua_jenis():
     assert peta.data[0].type == "scattermap"
 
 
+def test_grafik_tema_gelap():
+    df = pd.DataFrame({"kat": list("abcdefghij"), "nilai": range(10, 0, -1)})
+    batang = grafik.buat(df, {"jenis": "bar", "x": "kat", "y": "nilai"})
+    assert batang.layout.paper_bgcolor == "rgba(0,0,0,0)" and batang.layout.font.color == grafik.TINTA
+    assert batang.data[0].marker.color == grafik.WARNA_TUNGGAL == grafik.PALET[0]
+    assert len(grafik.PALET) == len(set(grafik.PALET)) == grafik.MAKS_SERI
+    pie = grafik.buat(df, {"jenis": "pie", "x": "kat", "y": "nilai"}, lainnya="Other")
+    assert "Other" in list(pie.data[0].labels) and "Lainnya" not in list(pie.data[0].labels)
+
+
+def test_ukuran_titik_peta():
+    df = pd.DataFrame({"lat": [-6.0, -7.0, 1.0], "lon": [106.0, 110.0, 120.0], "mag": [5.0, 5.5, 6.1]})
+    rata = grafik.buat(df, {"jenis": "peta"})
+    assert rata.data[0].marker.size == 10 and rata.layout.map.style == grafik.GAYA_PETA
+    # Dengan kolom ukuran, ukuran per titik dari Plotly tidak boleh tertimpa (dulu semua titik mengecil ke bawaan).
+    skala = grafik.buat(df, {"jenis": "peta", "ukuran": "mag"})
+    assert list(skala.data[0].marker.size) == [5.0, 5.5, 6.1]
+
+
+def test_zoom_peta_mengikuti_sebaran():
+    lebar = pd.Series([95.0, 141.0]), pd.Series([-11.0, 6.0])        # (lon, lat) seluruh Indonesia
+    sempit = pd.Series([106.6, 107.1]), pd.Series([-6.4, -6.1])      # Jabodetabek
+    z_lebar, z_sempit = grafik.zoom_peta(lebar[1], lebar[0]), grafik.zoom_peta(sempit[1], sempit[0])
+    assert 2.5 < z_lebar < 4 < z_sempit <= 9
+    assert grafik.zoom_peta(lebar[1], lebar[0], grafik.LEBAR_PETA_SEMPIT) < z_lebar      # layar HP: zoom lebih jauh
+    satu = pd.Series([106.8]), pd.Series([-6.2])
+    assert grafik.zoom_peta(satu[1], satu[0]) == 6.0                                      # satu titik: zoom tetap
+    assert grafik.zoom_peta(pd.Series([-80.0, 80.0]), pd.Series([-179.0, 179.0])) == 1.0  # seluruh dunia: batas bawah
+    indonesia = pd.DataFrame({"lat": lebar[1], "lon": lebar[0]})
+    assert grafik.buat(indonesia, {"jenis": "peta"}, sempit=True).layout.map.zoom < grafik.buat(indonesia, {"jenis": "peta"}).layout.map.zoom
+
+
 def test_grafik_periksa_galat():
     df = pd.DataFrame({"a": [1], "b": [2]})
     with pytest.raises(grafik.GalatGrafik, match="Jenis"):
