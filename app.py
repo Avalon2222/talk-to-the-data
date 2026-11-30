@@ -5,7 +5,7 @@ Jalankan:  streamlit run app.py
 
 File ini hanya mengurus TAMPILAN dan status percakapan. Logika ada di src/:
 katalog.py (data), query.py (query terstruktur), grafik.py (Plotly), alat.py (tools + prompt),
-llm.py (klien API + loop tool calling).
+llm.py (klien API + loop tool calling), bahasa.py (teks dua bahasa), tampilan.py (CSS + HTML kecil).
 """
 
 from __future__ import annotations
@@ -13,38 +13,73 @@ from __future__ import annotations
 import json
 
 import pandas as pd
+import requests
 import streamlit as st
 
-from src import alat, grafik, katalog, llm, query
+from src import alat, bahasa, grafik, katalog, llm, query, tampilan
 
-st.set_page_config(page_title="Talk to the Data", page_icon="💬", layout="wide")
+st.set_page_config(page_title="Talk to the Data", page_icon="🛰️", layout="wide")
 
-CONTOH_PERTANYAAN = [
-    "Provinsi mana yang belanja daerahnya paling besar di 2024? Tampilkan 10 teratas.",
-    "Bagaimana tren rata-rata harga Bitcoin per tahun sejak 2020?",
-    "Gempa M≥5 sebulan terakhir ada berapa, dan di mana saja? Tampilkan petanya.",
-    "Which airlines own the sky over Indonesia right now?",
-    "Data center terbesar di Indonesia ada di mana, dan siapa operatornya?",
-    "Gunung api mana saja yang statusnya Siaga atau Awas?",
-    "Bandingkan belanja militer Indonesia dengan negara-negara tetangga.",
-    "Berapa BTC yang dipindahkan paus per hari, dibagi menurut pola transaksi?",
-    "Di kota mana upah minimum paling lama untuk beli rumah seken, kalau nabung 30% gaji?",
-    "Provinsi mana yang paling banyak titik apinya minggu ini?",
-    "Which countries had the most conflict deaths in 2025?",
-    "Bagaimana tren kapal yang melintasi Selat Malaka per bulan sejak 2019?",
-    "Negara mana yang punya satelit militer paling banyak?",
-    "Kawasan mana di Jabodetabek yang rata-rata PM2.5-nya paling tinggi?",
-    "Negara mana yang paling sering memutus internet sejak 2016, dan apa pemicu utamanya?",
-    "Kapan saja internet di Indonesia pernah diputus atau dibatasi, dan karena apa?",
-    "Berapa artikel cek fakta berlabel PENIPUAN per tahun sejak 2020?",
-    "Negara mana yang paling banyak lembaganya memakai Palantir, dan mana yang sedang mundur?",
-    "Instansi AS mana yang paling banyak membayar Palantir sejak 2020?",
-    "Bendera apa yang paling banyak dipakai kapal tersanksi, dan berapa persen yang tanker?",
-    "Dari negara mana saja serangan web ke Indonesia minggu ini, dan kota mana yang paling banyak host jahatnya?",
-    "Provinsi mana yang cahaya malamnya naik paling tajam sejak 2012, dan seberapa terang IKN sekarang?",
-    "Sepuluh vendor dengan nilai tender terbesar di Polri, dan berapa median harga menangnya terhadap HPS?",
-    "Tanggal berapa titik panas karhutla 2019 memuncak, dan sungai mana yang debit mediannya paling besar?",
-]
+HALAMAN = ("chat", "data", "cara")
+IKON_HALAMAN = {"chat": ":material/forum:", "data": ":material/database:", "cara": ":material/account_tree:"}
+AVATAR = {"user": ":material/person:", "assistant": ":material/radar:"}
+KONFIG_PLOTLY = {"displaylogo": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
+
+
+def layar_sempit() -> bool:
+    """Tebakan dari User-Agent: Streamlit tidak memberi tahu lebar layar ke Python, padahal zoom peta bergantung padanya."""
+    try:
+        agen = st.context.headers.get("User-Agent", "")
+    except Exception:  # di luar sesi browser (mis. saat dites)
+        return False
+    return "Mobi" in agen or "Android" in agen
+
+
+# ---------------------------------------------------------------------------
+# Bahasa: URL (?lang=en|id) → session_state. Bawaan English, dialog pilih bahasa di kunjungan pertama.
+# ---------------------------------------------------------------------------
+
+if "bahasa" not in st.session_state:
+    dari_url = bahasa.normalkan(st.query_params.get("lang"))
+    st.session_state["bahasa"] = dari_url or bahasa.BAWAAN
+    st.session_state["bahasa_dipilih"] = dari_url is not None
+# Nilai widget pemilih bahasa selalu mengikuti status, termasuk setelah dipilih lewat dialog.
+st.session_state["pilihan_bahasa"] = st.session_state["bahasa"]
+bhs: str = st.session_state["bahasa"]
+
+
+def t(kunci: str, **nilai) -> str:
+    return bahasa.t(bhs, kunci, **nilai)
+
+
+def tetapkan_bahasa(kode: str) -> None:
+    st.session_state["bahasa"] = kode
+    st.session_state["bahasa_dipilih"] = True
+    st.query_params["lang"] = kode
+
+
+def ganti_bahasa() -> None:
+    # Callback pemilih bahasa di bilah atas. Klik pada pilihan yang sedang aktif mengosongkan widget; abaikan.
+    kode = bahasa.normalkan(st.session_state.get("pilihan_bahasa"))
+    if kode:
+        tetapkan_bahasa(kode)
+
+
+def tutup_dialog_bahasa() -> None:
+    # Dialog ditutup tanpa memilih: pakai bahasa bawaan dan jangan tampilkan lagi di sesi ini.
+    st.session_state["bahasa_dipilih"] = True
+
+
+@st.dialog(bahasa.t(bahasa.BAWAAN, "dialog_judul"), width="small", on_dismiss=tutup_dialog_bahasa)
+def dialog_bahasa() -> None:
+    st.html(tampilan.isi_dialog("Language · Bahasa", bahasa.t("en", "dialog_isi"), bahasa.t("id", "dialog_isi_id")))
+    k1, k2 = st.columns(2)
+    if k1.button(bahasa.NAMA["en"], key="pilih_en", type="primary", width="stretch"):
+        tetapkan_bahasa("en")
+        st.rerun()
+    if k2.button(bahasa.NAMA["id"], key="pilih_id", width="stretch"):
+        tetapkan_bahasa("id")
+        st.rerun()
 
 
 # ---------------------------------------------------------------------------
@@ -66,14 +101,6 @@ def buat_klien(konf: dict) -> llm.Klien | None:
     return llm.Klien(provider=konf["provider"], api_key=konf["api_key"], model=konf["model"])
 
 
-def fmt_angka(x) -> str:
-    if isinstance(x, float):
-        return f"{x:,.2f}" if abs(x) < 1e6 else f"{x:,.0f}"
-    if isinstance(x, int):
-        return f"{x:,}"
-    return str(x)
-
-
 # ---------------------------------------------------------------------------
 # Status percakapan
 # ---------------------------------------------------------------------------
@@ -82,6 +109,8 @@ st.session_state.setdefault("tampil", [])        # pesan untuk layar: {"role", "
 st.session_state.setdefault("riwayat_llm", [])   # pesan teks saja untuk konteks LLM
 st.session_state.setdefault("pertanyaan_tertunda", None)
 st.session_state.setdefault("kunci_sesi", "")
+st.session_state.setdefault("halaman", "chat")
+st.session_state.setdefault("halaman_aktif", "chat")
 
 
 def bersihkan_percakapan() -> None:
@@ -90,86 +119,134 @@ def bersihkan_percakapan() -> None:
     st.session_state["pertanyaan_tertunda"] = None
 
 
+def pilih_contoh(teks: str) -> None:
+    # Callback: dijalankan sebelum skrip diulang, jadi boleh mengubah nilai widget halaman.
+    st.session_state["pertanyaan_tertunda"] = teks
+    st.session_state["halaman"] = "chat"
+    st.session_state["halaman_aktif"] = "chat"
+
+
+def kirim_dari_pembuka() -> None:
+    # Kotak tanya di halaman pembuka: simpan pertanyaannya, lalu skrip diulang dalam tampilan percakapan.
+    teks = st.session_state.get("tanya_pembuka")
+    if isinstance(teks, str) and teks.strip():
+        st.session_state["pertanyaan_tertunda"] = teks.strip()
+
+
+def ganti_halaman() -> None:
+    # Klik pada halaman yang sedang aktif mengosongkan widget; kembalikan ke halaman terakhir.
+    if st.session_state.get("halaman") in HALAMAN:
+        st.session_state["halaman_aktif"] = st.session_state["halaman"]
+    else:
+        st.session_state["halaman"] = st.session_state["halaman_aktif"]
+
+
+st.html(tampilan.CSS)
+if not st.session_state["bahasa_dipilih"]:
+    dialog_bahasa()
+
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
 
 konf = konfigurasi_secrets()
+daftar_contoh = bahasa.contoh(bhs)
 
 with st.sidebar:
-    st.title("💬 Talk to the Data")
-    st.caption("*The data finally talks back.*")
+    st.html(tampilan.merek_sisi(t("tagline")))
+    mode_belajar = st.toggle(t("mode_belajar"), value=False, key="mode_belajar", help=t("mode_belajar_bantuan"))
 
-    st.session_state.setdefault("halaman", "💬 Chat")
-    halaman = st.segmented_control(
-        "Page", ["💬 Chat", "🗂️ Datasets", "🧭 How it works"], key="halaman", label_visibility="collapsed",
-    ) or "💬 Chat"
-    mode_belajar = st.toggle("🎓 Learning mode", value=False, help="Tampilkan panggilan alat dan penjelasan di tiap jawaban")
-
-    st.divider()
-    st.markdown("**Ask something**")
-    def pilih_contoh(teks: str) -> None:
-        # Callback: dijalankan sebelum skrip diulang, jadi boleh mengubah nilai widget halaman.
-        st.session_state["pertanyaan_tertunda"] = teks
-        st.session_state["halaman"] = "💬 Chat"
-
-    for i, contoh in enumerate(CONTOH_PERTANYAAN):
-        st.button(contoh, key=f"contoh_{i}", width="stretch", on_click=pilih_contoh, args=(contoh,))
-
-    st.divider()
-    with st.expander("⚙️ Settings", expanded=not konf["api_key"]):
+    with st.expander(t("pengaturan"), expanded=not konf["api_key"], icon=":material/tune:"):
         if konf["api_key"]:
-            st.success(f"API key dari secrets: {llm.PROVIDER[konf['provider']]['nama']}, model "
-                       f"`{konf['model'] or llm.PROVIDER[konf['provider']]['model']}`.")
+            st.success(t("kunci_dari_secrets", provider=llm.PROVIDER[konf["provider"]]["nama"],
+                         model=konf["model"] or llm.PROVIDER[konf["provider"]]["model"]))
         else:
-            st.warning("Belum ada API key di `.streamlit/secrets.toml`. Isi di bawah untuk sesi ini saja.")
-        provider_sesi = st.selectbox("Provider", list(llm.PROVIDER), index=list(llm.PROVIDER).index(konf["provider"]),
+            st.warning(t("kunci_belum_ada"))
+        provider_sesi = st.selectbox(t("provider"), list(llm.PROVIDER), index=list(llm.PROVIDER).index(konf["provider"]),
                                      format_func=lambda p: llm.PROVIDER[p]["nama"])
-        kunci_sesi = st.text_input("API key (session only)", type="password", value=st.session_state["kunci_sesi"],
-                                   help="Tidak disimpan di mana pun; hilang saat tab ditutup. "
-                                        f"Buat gratis di {llm.PROVIDER[provider_sesi]['url_kunci']}")
+        kunci_sesi = st.text_input(t("kunci_sesi"), type="password", value=st.session_state["kunci_sesi"],
+                                   help=t("kunci_sesi_bantuan", url=llm.PROVIDER[provider_sesi]["url_kunci"]))
         st.session_state["kunci_sesi"] = kunci_sesi
-        model_sesi = st.text_input("Model (optional)", value="", placeholder=llm.PROVIDER[provider_sesi]["model"])
+        model_sesi = st.text_input(t("model_opsional"), value="", placeholder=llm.PROVIDER[provider_sesi]["model"])
         if kunci_sesi:
             konf = {"provider": provider_sesi, "api_key": kunci_sesi, "model": model_sesi or None}
         elif provider_sesi != konf["provider"]:
-            st.caption("Provider berbeda dari secrets; isi API key-nya untuk memakainya.")
-        st.caption(f"Key gratis: [Groq]({llm.PROVIDER['groq']['url_kunci']}) · [Gemini]({llm.PROVIDER['gemini']['url_kunci']})")
+            st.caption(t("provider_beda"))
+        st.caption(t("kunci_gratis", groq=llm.PROVIDER["groq"]["url_kunci"], gemini=llm.PROVIDER["gemini"]["url_kunci"]))
 
-    if st.button("🧹 Clear chat", width="stretch"):
+    if st.button(t("bersihkan"), width="stretch", icon=":material/delete_sweep:"):
         bersihkan_percakapan()
         st.rerun()
-    st.caption(f"{len(katalog.DATASET)} dataset dari {len(katalog.PROYEK)} proyek. Semua jawaban dihitung dari data, bukan dari ingatan model.")
+
+    st.divider()
+    st.html(tampilan.judul_sisi(t("contoh_judul")))
+    for i, contoh in enumerate(daftar_contoh):
+        st.button(contoh, key=f"contoh_{i}", width="stretch", on_click=pilih_contoh, args=(contoh,))
+
+    st.divider()
+    st.caption(t("kaki_sidebar", dataset=len(katalog.DATASET), proyek=len(katalog.PROYEK)))
 
 klien = buat_klien(konf)
 penyedia_alat = alat.Alat()
+
+# ---------------------------------------------------------------------------
+# Bilah atas: status, navigasi halaman, pemilih bahasa
+# ---------------------------------------------------------------------------
+
+st.html(tampilan.bilah_status(
+    t("hud_peran"),
+    [t("hud_proyek", n=len(katalog.PROYEK)), t("hud_dataset", n=len(katalog.DATASET))],
+    f"{klien.nama_provider} · {klien.model}" if klien else None,
+    t("hud_model_mati"),
+))
+
+with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", key="bilah"):
+    st.segmented_control(
+        "Page", HALAMAN, key="halaman", label_visibility="collapsed", on_change=ganti_halaman,
+        format_func=lambda h: f"{IKON_HALAMAN[h]} {t('nav_' + h)}",
+    )
+    st.segmented_control(
+        "Language", bahasa.KODE, key="pilihan_bahasa", label_visibility="collapsed", on_change=ganti_bahasa,
+        format_func=str.upper, help=" · ".join(bahasa.NAMA.values()),
+    )
+halaman = st.session_state["halaman"] if st.session_state["halaman"] in HALAMAN else st.session_state["halaman_aktif"]
 
 
 # ---------------------------------------------------------------------------
 # Komponen tampilan
 # ---------------------------------------------------------------------------
 
+def tampilkan_grafik(hasil: pd.DataFrame, spek: dict, kunci: str | None = None) -> None:
+    # Judul ditulis di luar Plotly supaya melipat rapi di layar sempit; gambarnya memakai gaya dari src/grafik.py.
+    try:
+        gambar = grafik.buat(hasil, {k: v for k, v in spek.items() if k != "judul"}, lainnya=t("lainnya"),
+                             sempit=layar_sempit())
+    except grafik.GalatGrafik as e:
+        st.caption(t("grafik_gagal", galat=e))
+        return
+    if spek.get("judul"):
+        st.html(tampilan.judul_grafik(str(spek["judul"])))
+    st.plotly_chart(gambar, width="stretch", key=kunci, theme=None, config=KONFIG_PLOTLY)
+
+
 def tampilkan_lampiran(daftar: list[alat.Lampiran], kunci: str) -> None:
     for i, lamp in enumerate(daftar):
         if lamp.grafik:
-            try:
-                st.plotly_chart(grafik.buat(lamp.hasil, lamp.grafik), width="stretch", key=f"{kunci}_grafik_{i}")
-            except grafik.GalatGrafik as e:
-                st.caption(f"Grafik tidak bisa digambar: {e}")
+            tampilkan_grafik(lamp.hasil, lamp.grafik, f"{kunci}_grafik_{i}")
     if not daftar:
         return
-    with st.expander("📎 Sumber & data", expanded=False):
+    with st.expander(t("sumber_data"), expanded=False, icon=":material/attach_file:"):
         for i, lamp in enumerate(daftar):
             st.markdown(
                 f"**{lamp.judul_proyek}** · dataset `{lamp.dataset}` · "
-                f"[Live app]({lamp.url_app}) · [Code]({lamp.url_repo})"
+                f"[{t('aplikasi')}]({lamp.url_app}) · [{t('kode')}]({lamp.url_repo})"
             )
             if lamp.hasil.empty:
-                st.caption("Query tidak menghasilkan baris.")
+                st.caption(t("tanpa_baris"))
                 continue
             st.dataframe(lamp.hasil, width="stretch", hide_index=True, height=min(400, 40 + 35 * len(lamp.hasil)))
             st.download_button(
-                "Download CSV", lamp.hasil.to_csv(index=False).encode("utf-8"),
+                t("unduh_csv"), lamp.hasil.to_csv(index=False).encode("utf-8"), icon=":material/download:",
                 file_name=f"{lamp.dataset}_hasil.csv", mime="text/csv", key=f"{kunci}_unduh_{i}",
             )
 
@@ -177,21 +254,22 @@ def tampilkan_lampiran(daftar: list[alat.Lampiran], kunci: str) -> None:
 def tampilkan_langkah(langkah: list[llm.Langkah], kunci: str) -> None:
     if not mode_belajar or not langkah:
         return
-    with st.expander("🎓 Di balik layar: apa yang diminta model ke data", expanded=False):
-        st.markdown(
-            "Model tidak membaca CSV. Ia hanya tahu **nama dataset dan kolom** (dari prompt sistem), lalu "
-            "mengirim spesifikasi JSON kecil ke alat `query_data`. Pandas yang menghitung; model hanya "
-            "merangkai kalimat dari hasilnya. Ini yang biasa disebut *tool calling* atau *RAG terstruktur*."
-        )
+    with st.expander(t("langkah_judul"), expanded=False, icon=":material/school:"):
+        st.markdown(t("langkah_isi"))
         for i, l in enumerate(langkah, 1):
-            st.markdown(f"**Langkah {i}: `{l.alat}`**" + (" ❌ gagal, model mencoba lagi" if l.galat else ""))
+            st.markdown(f"**{t('langkah_ke', n=i, alat=l.alat)}**" + (f" · {t('langkah_gagal')}" if l.galat else ""))
             st.code(json.dumps(l.argumen, ensure_ascii=False, indent=2), language="json")
-            st.caption("Yang dikirim balik ke model (dipotong):")
+            st.caption(t("langkah_balik"))
             st.code(l.teks_hasil[:600] + ("…" if len(l.teks_hasil) > 600 else ""), language="text")
 
 
+def gelembung(peran: str, kunci: str):
+    """Satu pesan chat. Wadah berkunci memberi kelas CSS `st-key-pesan_<peran>_...` untuk gaya per peran."""
+    return st.container(key=f"pesan_{peran}_{kunci}").chat_message(peran, avatar=AVATAR[peran])
+
+
 def tampilkan_pesan(pesan: dict, kunci: str) -> None:
-    with st.chat_message(pesan["role"], avatar="🧑" if pesan["role"] == "user" else "📊"):
+    with gelembung(pesan["role"], kunci):
         st.markdown(pesan["content"])
         if pesan["role"] == "assistant":
             tampilkan_lampiran(pesan.get("lampiran", []), kunci)
@@ -199,34 +277,39 @@ def tampilkan_pesan(pesan: dict, kunci: str) -> None:
 
 
 def pesan_galat(e: Exception) -> str:
+    provider = llm.PROVIDER[konf["provider"]]
     if isinstance(e, llm.KunciTidakValid):
-        return (f"API key ditolak atau kosong. Buat key gratis di {llm.PROVIDER[konf['provider']]['url_kunci']} "
-                "lalu isi di Settings (sidebar) atau di `.streamlit/secrets.toml`.")
+        return t("galat_kunci", url=provider["url_kunci"])
     if isinstance(e, llm.BatasLaju):
-        return f"{e} Tier gratis dibatasi per menit dan per hari; tunggu sebentar lalu kirim ulang."
+        if e.detik:
+            return t("galat_laju_detik", provider=provider["nama"], detik=f"{e.detik:.0f}")
+        return t("galat_laju", provider=provider["nama"])
     if isinstance(e, llm.GalatLLM):
-        return f"Permintaan ke model gagal: {e}"
-    return f"Terjadi kesalahan tak terduga ({type(e).__name__}): {e}"
+        if isinstance(e.__cause__, requests.RequestException):
+            return t("galat_jaringan", provider=provider["nama"])
+        return t("galat_llm", kode=e.kode, galat=e)
+    return t("galat_lain", jenis=type(e).__name__, galat=e)
 
 
 def proses_pertanyaan(pertanyaan: str) -> None:
     st.session_state["tampil"].append({"role": "user", "content": pertanyaan})
     tampilkan_pesan(st.session_state["tampil"][-1], f"p{len(st.session_state['tampil'])}")
 
-    with st.chat_message("assistant", avatar="📊"):
+    with gelembung("assistant", f"j{len(st.session_state['tampil'])}"):
         if klien is None:
             st.error(pesan_galat(llm.KunciTidakValid("API key kosong.")))
             st.session_state["tampil"].pop()
             return
-        with st.spinner("Membaca data…"):
+        with st.spinner(t("membaca")):
             try:
-                jawaban = llm.jawab(klien, alat.prompt_sistem(), st.session_state["riwayat_llm"], pertanyaan, penyedia_alat)
+                jawaban = llm.jawab(klien, alat.prompt_sistem(bahasa=bhs), st.session_state["riwayat_llm"], pertanyaan,
+                                    penyedia_alat)
             except Exception as e:  # noqa: BLE001 - semua galat ditampilkan ke pengguna, app tidak boleh mati
                 st.error(pesan_galat(e))
                 st.session_state["tampil"].pop()
                 return
         lampiran = [l.lampiran for l in jawaban.langkah if isinstance(l.lampiran, alat.Lampiran)]
-        teks = jawaban.teks.strip() or "(Model tidak memberi jawaban teks.)"
+        teks = jawaban.teks.strip() or t("jawaban_kosong")
         kunci = f"j{len(st.session_state['tampil'])}"
         st.markdown(teks)
         tampilkan_lampiran(lampiran, kunci)
@@ -240,47 +323,57 @@ def proses_pertanyaan(pertanyaan: str) -> None:
 # Halaman: Chat
 # ---------------------------------------------------------------------------
 
-if halaman == "💬 Chat":
-    st.title("💬 Talk to the Data")
-    st.markdown(
-        f"Tanya apa saja tentang data di {len(katalog.PROYEK)} proyek portofolio ini: APBD provinsi, harga Bitcoin dan "
-        "paus-nya, gempa dan gunung api, pesawat, kapal di Selat Malaka, satelit, titik api, polusi udara Jabodetabek, "
-        "upah vs harga rumah, konflik bersenjata dunia, pusat data, dan geografi pertahanan. "
-        "Jawabannya **dihitung dari data** lewat query terstruktur, lengkap dengan grafik dan sumbernya."
-    )
-    if not st.session_state["tampil"]:
-        st.info("Mulai dengan salah satu pertanyaan di sidebar, atau tulis sendiri di bawah. Bahasa Indonesia atau Inggris sama-sama bisa.")
+if halaman == "chat":
+    tertunda = st.session_state["pertanyaan_tertunda"]
+    if not st.session_state["tampil"] and not tertunda:
+        # Halaman pembuka. Kotak tanya sengaja diletakkan di dalam halaman: kotak yang menempel di bawah
+        # membuat Streamlit menggulung ke dasar, sehingga di HP judulnya tidak terlihat.
+        st.html(tampilan.pembuka(
+            t("hero_label", proyek=len(katalog.PROYEK), dataset=len(katalog.DATASET)),
+            t("hero_judul"), t("hero_judul_2"), t("hero_isi"),
+        ))
+        with st.container(key="tanya_pembuka_wadah"):
+            st.chat_input(t("input"), key="tanya_pembuka", on_submit=kirim_dari_pembuka)
+        st.html(tampilan.sub_judul(t("mulai_label")))
+        pembuka = [i for i in bahasa.CONTOH_PEMBUKA if i < len(daftar_contoh)]
+        for awal in range(0, len(pembuka), 3):
+            for kolom, i in zip(st.columns(3), pembuka[awal:awal + 3]):
+                kolom.button(daftar_contoh[i], key=f"mulai_{i}", width="stretch", on_click=pilih_contoh,
+                             args=(daftar_contoh[i],))
+        st.caption(t("mulai_catatan"))
+    else:
+        for i, pesan in enumerate(st.session_state["tampil"]):
+            tampilkan_pesan(pesan, f"r{i}")
 
-    for i, pesan in enumerate(st.session_state["tampil"]):
-        tampilkan_pesan(pesan, f"r{i}")
-
-    pertanyaan = st.chat_input("Tanya tentang datanya…")
-    if st.session_state["pertanyaan_tertunda"]:
-        pertanyaan = st.session_state.pop("pertanyaan_tertunda")
-    if pertanyaan:
-        proses_pertanyaan(pertanyaan)
+        pertanyaan = st.chat_input(t("input"))
+        if tertunda:
+            pertanyaan = st.session_state.pop("pertanyaan_tertunda")
+        if pertanyaan:
+            proses_pertanyaan(pertanyaan)
 
 # ---------------------------------------------------------------------------
 # Halaman: Datasets (bisa dipakai tanpa API key)
 # ---------------------------------------------------------------------------
 
-elif halaman == "🗂️ Datasets":
-    st.title("🗂️ Datasets")
-    st.markdown(
-        "Semua data adalah **snapshot** yang disalin dari repo masing-masing proyek "
-        "(perbarui dengan `python scripts/sinkron_data.py`). Halaman ini juga berisi *query builder* "
-        "yang memakai mesin yang sama dengan chatbot, tanpa perlu API key."
-    )
-    info = pd.DataFrame(katalog.info_snapshot())
-    st.dataframe(info, width="stretch", hide_index=True,
-                 column_config={"baris": st.column_config.NumberColumn(format="%d")})
+elif halaman == "data":
+    st.title(t("nav_data"))
+    st.markdown(t("data_isi"))
+    info = pd.DataFrame(katalog.info_snapshot(bhs))
+    st.dataframe(info, width="stretch", hide_index=True, column_config={
+        "proyek": st.column_config.TextColumn(t("kol_proyek")),
+        "dataset": st.column_config.TextColumn(t("kol_dataset")),
+        "baris": st.column_config.NumberColumn(t("kol_baris"), format="%d"),
+        "kolom": st.column_config.NumberColumn(t("kol_kolom")),
+        "rentang_waktu": st.column_config.TextColumn(t("kol_rentang")),
+        "deskripsi": st.column_config.TextColumn(t("kol_deskripsi"), width="large"),
+    })
 
-    st.subheader("Query builder")
+    st.subheader(t("qb_judul"))
     k1, k2 = st.columns([1, 2])
     id_dataset = k1.selectbox("Dataset", list(katalog.DATASET), format_func=lambda d: f"{d} · {katalog.PROYEK[katalog.DATASET[d].proyek].judul}")
     df = katalog.muat(id_dataset)
-    d = katalog.DATASET[id_dataset]
-    k2.markdown(f"**{d.deskripsi}**  \n" + " · ".join(f"`{k}` {v}" for k, v in d.kolom.items() if k in df.columns))
+    k2.markdown(f"**{katalog.deskripsi_data(id_dataset, bhs)}**  \n"
+                + " · ".join(f"`{k}` {katalog.arti_kolom(id_dataset, k, bhs)}" for k in df.columns))
 
     kolom_teks = [k for k in df.columns if not pd.api.types.is_numeric_dtype(df[k]) and not pd.api.types.is_datetime64_any_dtype(df[k])]
     kolom_waktu = [k for k in df.columns if pd.api.types.is_datetime64_any_dtype(df[k])]
@@ -288,17 +381,17 @@ elif halaman == "🗂️ Datasets":
     pilihan_kelompok = kolom_teks + [f"{k}:{b}" for k in kolom_waktu for b in ("tahun", "bulan", "hari")]
 
     q1, q2, q3, q4 = st.columns(4)
-    kelompok = q1.multiselect("Group by", pilihan_kelompok, max_selections=2)
-    fungsi = q2.selectbox("Aggregate", list(query.FUNGSI), index=0)
-    kolom_agg = q3.selectbox("Column", kolom_angka or list(df.columns)) if fungsi != "count" else None
-    limit = q4.slider("Rows", 5, 200, 20)
+    kelompok = q1.multiselect(t("qb_kelompok"), pilihan_kelompok, max_selections=2)
+    fungsi = q2.selectbox(t("qb_agregat"), list(query.FUNGSI), index=0)
+    kolom_agg = q3.selectbox(t("qb_kolom"), kolom_angka or list(df.columns)) if fungsi != "count" else None
+    limit = q4.slider(t("qb_baris"), 5, 200, 20)
     f1, f2, f3 = st.columns([1, 1, 2])
-    kolom_filter = f1.selectbox("Filter column (optional)", ["(none)"] + list(df.columns))
-    op_filter = f2.selectbox("Operator", list(query.OPERATOR), index=0)
-    nilai_filter = f3.text_input("Value", placeholder="contoh: Jawa Barat, 2024, 2026-10-01")
+    kolom_filter = f1.selectbox(t("qb_filter"), [None] + list(df.columns), format_func=lambda k: k or t("qb_tanpa"))
+    op_filter = f2.selectbox(t("qb_operator"), list(query.OPERATOR), index=0)
+    nilai_filter = f3.text_input(t("qb_nilai"), placeholder=t("qb_contoh"))
 
     spek: dict = {"limit": limit}
-    if kolom_filter != "(none)" and nilai_filter:
+    if kolom_filter and nilai_filter:
         nilai = [v.strip() for v in nilai_filter.split(",")] if op_filter in ("in", "not_in", "between") else nilai_filter
         spek["filter"] = [{"kolom": kolom_filter, "op": op_filter, "nilai": nilai}]
     if kelompok:
@@ -311,15 +404,15 @@ elif halaman == "🗂️ Datasets":
             nama_x = kelompok[0].split(":")[1] if ":" in kelompok[0] else kelompok[0]
             jenis = "line" if ":" in kelompok[0] else "bar"
             warna = (kelompok[1].split(":")[1] if ":" in kelompok[1] else kelompok[1]) if len(kelompok) > 1 else None
-            st.plotly_chart(grafik.buat(hasil, {"jenis": jenis, "x": nama_x, "y": "nilai", "warna": warna}), width="stretch")
+            tampilkan_grafik(hasil, {"jenis": jenis, "x": nama_x, "y": "nilai", "warna": warna})
         elif {"lat", "lon"} <= set(hasil.columns):
             label = next((k for k in ("nama", "lokasi", "wilayah", "callsign") if k in hasil.columns), None)
-            st.plotly_chart(grafik.buat(hasil, {"jenis": "peta", "label": label}), width="stretch")
+            tampilkan_grafik(hasil, {"jenis": "peta", "label": label})
         st.dataframe(hasil, width="stretch", hide_index=True)
         if mode_belajar:
-            st.caption("Spesifikasi yang dikirim ke `query.jalankan` (sama persis dengan yang dikirim chatbot):")
+            st.caption(t("qb_spek"))
             st.code(json.dumps(spek, ensure_ascii=False, indent=2), language="json")
-    except (query.GalatQuery, grafik.GalatGrafik) as e:
+    except query.GalatQuery as e:
         st.error(str(e))
 
 # ---------------------------------------------------------------------------
@@ -327,48 +420,9 @@ elif halaman == "🗂️ Datasets":
 # ---------------------------------------------------------------------------
 
 else:
-    st.title("🧭 How it works")
-    st.markdown(
-        """
-Chatbot ini **tidak menghafal data** dan tidak boleh mengarang. Alurnya untuk satu pertanyaan:
-
-1. **Prompt sistem** berisi daftar proyek, dataset, dan nama kolom (sekitar 3.000 token), bukan isi datanya.
-2. Model memutuskan dataset mana yang relevan, lalu memanggil alat **`query_data`** dengan spesifikasi JSON:
-   filter → kolom hitung → kelompok + agregasi → urut → limit, plus spesifikasi grafik bila perlu.
-3. **pandas** menjalankan spesifikasi itu (`src/query.py`). Tidak ada kode bebas dari model yang dieksekusi;
-   hanya operasi yang sudah didaftarkan. Kalau spesifikasinya salah, pesan galat dikirim balik dan model memperbaiki.
-4. Hasil query (maksimal 40 baris, sebagai JSON) dikirim balik ke model. Model merangkai jawaban dan mencantumkan sumber.
-5. Aplikasi menggambar grafiknya dengan **Plotly** (`src/grafik.py`) dari DataFrame hasil, lalu menampilkan tabel sumbernya.
-
-```python
-# inti loop di src/llm.py
-for putaran in range(MAKS_PUTARAN):
-    pesan = klien.chat(messages, tools=alat.definisi)      # model: teks, atau permintaan memanggil alat
-    if not pesan.get("tool_calls"):
-        return Jawaban(pesan["content"], langkah)          # jawaban akhir
-    for p in pesan["tool_calls"]:
-        teks, lampiran = alat.jalankan(p["function"]["name"], json.loads(p["function"]["arguments"]))
-        messages.append({"role": "tool", "tool_call_id": p["id"], "content": teks})
-```
-
-**Model dan biaya.** Memakai API yang kompatibel OpenAI, jadi provider bisa diganti lewat secrets:
-Groq (`llama-3.3-70b-versatile`) atau Google Gemini (`gemini-3.5-flash-lite`). Keduanya punya tier gratis
-dengan batas permintaan per menit dan per hari; kalau kena batas, aplikasi menampilkan saran tunggu.
-
-**Yang dijaga.** Kunci API hanya hidup di secrets atau di memori sesi, tidak pernah ikut ke repo.
-Alat hanya membaca; tidak ada tulis ke file atau internet dari sisi model. Riwayat yang dikirim ke model
-dibatasi delapan pesan terakhir supaya hemat token.
-
-**Keterbatasan.**
-- Data adalah snapshot saat disalin dari tiap proyek; angka "terkini" berarti terkini di snapshot itu.
-- Model bisa salah memilih kolom atau filter. Buka **📎 Sumber & data** untuk mengecek query yang benar-benar dijalankan.
-- Query terstruktur tidak mencakup semuanya (join antar dataset, regresi, dsb.). Latihan di `docs/LATIHAN.md` membahas perluasannya.
-- Jawaban soal Bitcoin bukan saran investasi.
-
-Penjelasan lengkap, langkah demi langkah, ada di [docs/BELAJAR.md](https://github.com/Avalon2222/talk-to-the-data/blob/main/docs/BELAJAR.md).
-        """
-    )
-    st.subheader("Projects in the index")
+    st.title(t("nav_cara"))
+    st.markdown(t("cara_isi"))
+    st.subheader(t("cara_proyek"))
     for p in katalog.PROYEK.values():
-        st.markdown(f"- **[{p.judul}]({p.url_repo})** — *{p.hook}* {p.deskripsi} "
-                    f"({', '.join(f'`{d.id}`' for d in p.dataset)}) · [Live app]({p.url_app})")
+        st.markdown(f"- **[{p.judul}]({p.url_repo})** — *{p.hook}* {katalog.deskripsi_proyek(p.id, bhs)} "
+                    f"({', '.join(f'`{d.id}`' for d in p.dataset)}) · [{t('aplikasi')}]({p.url_app})")
