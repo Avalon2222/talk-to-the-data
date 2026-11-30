@@ -140,21 +140,26 @@ Aturan:
 3. Jawab dalam bahasa yang dipakai pengguna: pertanyaan berbahasa Inggris dijawab dalam bahasa Inggris, pertanyaan berbahasa Indonesia dalam bahasa Indonesia. Ringkas, langsung ke angka. Format angka besar dengan pemisah ribuan; rupiah boleh diringkas ke triliun/miliar.
 4. Sertakan 'grafik' di query_data bila pertanyaan membandingkan beberapa hal, menanyakan tren, peringkat, komposisi, atau lokasi. Satu pertanyaan cukup satu grafik.
 5. Pakai describe_dataset bila ragu dengan ejaan nilai kolom teks (misalnya nama provinsi atau kategori) sebelum memfilter.
-6. Akhiri jawaban dengan satu baris "Sumber: <nama proyek> - dataset <id>" (satu baris per dataset yang dipakai). Jangan menyebut alat atau JSON.
+6. Akhiri jawaban dengan satu baris "Sumber: <nama proyek> - dataset <id>" (satu baris per dataset yang dipakai; tulis "Source:" bila jawabannya berbahasa Inggris). Jangan menyebut alat atau JSON.
 7. Semua data adalah snapshot; sebutkan rentang waktu bila relevan. Jangan memberi saran investasi.
 8. Untuk apbd_provinsi: selalu filter 'akun' tertentu atau satu 'tingkat'; nilai dalam rupiah penuh.
 9. Kalau alat mengembalikan GALAT, perbaiki spesifikasinya dan coba lagi (maksimal beberapa kali), jangan langsung menyerah.
 10. Kalau deskripsi dataset menyebut keterbatasan yang memengaruhi jawaban (nilai model per sel grid, artefak sensor, bendera bukan kepemilikan, data yang mencakup satelit yang sudah mati, status data 'awal'), sebutkan dalam satu kalimat.
 
-Tanggal hari ini: {tanggal}.
+Tanggal hari ini: {tanggal}. Bahasa antarmuka pengguna: {bahasa}; pakai bahasa itu bila bahasa pertanyaan tidak jelas.
 
 Dataset yang tersedia:
 {skema}
 """
 
 
-def prompt_sistem(tanggal: date | None = None) -> str:
-    return PROMPT_SISTEM.format(tanggal=(tanggal or date.today()).isoformat(), skema=katalog.skema_ringkas())
+NAMA_BAHASA = {"en": "Inggris", "id": "Indonesia"}
+
+
+def prompt_sistem(tanggal: date | None = None, bahasa: str = "id") -> str:
+    """Prompt sistem lengkap. `bahasa` = bahasa antarmuka yang dipilih pengguna (penentu saat pertanyaan ambigu)."""
+    return PROMPT_SISTEM.format(tanggal=(tanggal or date.today()).isoformat(), skema=katalog.skema_ringkas(),
+                                bahasa=NAMA_BAHASA.get(bahasa, NAMA_BAHASA["id"]))
 
 
 class Alat:
