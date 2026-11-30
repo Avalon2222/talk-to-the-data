@@ -40,7 +40,7 @@ lima baris, dan dipakai langsung oleh *query builder* di halaman Datasets tanpa 
 
 ## Langkah 1 — Satu panggilan API itu bentuknya apa?
 
-Buka `src/llm.py`, fungsi `Klien.chat`. Intinya cuma ini:
+Buka `src/llm.py`, fungsi `Klien.chat`. Intinya hanya ini:
 
 ```python
 resp = requests.post(
@@ -143,7 +143,7 @@ print(query.jalankan(df, spek))
 ```
 
 Lalu buka `query.jalankan` dan ikuti urutannya: `saring` → `hitung` → (`agregasi` *atau* pilih `kolom`) →
-`urutkan` → `head(limit)`. Dua detail yang bikin hidup lebih mudah:
+`urutkan` → `head(limit)`. Dua detail yang membuat hidup lebih mudah:
 
 - **Perbandingan teks tanpa peduli huruf besar.** Model sering menulis "jawa barat"; `saring` membandingkan
   `str.lower()`. Harga kecilnya: pengguna tidak bisa membedakan "ACEH" dan "Aceh". Di data ini tidak ada
@@ -248,7 +248,10 @@ disimpan di `st.session_state`:
   digambar ulang tanpa memanggil model lagi.
 - `riwayat_llm`: hanya teks pengguna dan jawaban akhir. Pesan `tool` dan `tool_calls` sengaja tidak disimpan;
   ukurannya besar dan model tidak membutuhkannya untuk pertanyaan berikutnya.
-- `pertanyaan_tertunda`: jembatan dari tombol contoh di sidebar ke `chat_input`.
+- `pertanyaan_tertunda`: jembatan dari tombol contoh di sidebar, kartu pembuka, dan kotak tanya di halaman
+  depan ke alur chat yang sama.
+- `bahasa`: pilihan English atau Indonesia. Nilainya juga ditulis ke `?lang=` di URL, jadi tetap terbawa saat
+  halaman dimuat ulang. Semua teks antarmuka diambil lewat `t(bahasa, kunci)` di `src/bahasa.py`.
 
 Tiga hal yang mudah terlewat: widget yang muncul berulang (grafik, tombol download) butuh `key` unik;
 `st.rerun()` setelah Clear chat; dan kalau pemanggilan model gagal, pesan pengguna di-`pop` supaya tidak
