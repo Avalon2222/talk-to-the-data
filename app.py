@@ -185,6 +185,7 @@ with st.sidebar:
 
     st.divider()
     st.caption(t("kaki_sidebar", dataset=len(katalog.DATASET), proyek=len(katalog.PROYEK)))
+    st.caption(t("kaki_portofolio", url="https://adammucoffa.com"))
 
 klien = buat_klien(konf)
 penyedia_alat = alat.Alat()

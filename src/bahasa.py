@@ -79,6 +79,7 @@ TEKS: dict[str, dict[str, str]] = {
         "en": "{dataset} datasets from {proyek} projects. Every answer is computed from the data, not recalled by the model.",
         "id": "{dataset} dataset dari {proyek} proyek. Semua jawaban dihitung dari data, bukan dari ingatan model.",
     },
+    "kaki_portofolio": {"en": "More of my work: [adammucoffa.com]({url})", "id": "Karya saya yang lain: [adammucoffa.com]({url})"},
 
     # --- halaman chat -------------------------------------------------------
     "hero_label": {"en": "Public data · {proyek} projects · {dataset} datasets", "id": "Data publik · {proyek} proyek · {dataset} dataset"},

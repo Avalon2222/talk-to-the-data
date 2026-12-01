@@ -23,6 +23,7 @@
 
 **Built with:** Python, pandas, Plotly, Folium, Streamlit, LLM tool calling (Groq or Gemini free tier)  
 **Data:** The 73 datasets of the other portfolio projects  
+**Portfolio:** [adammucoffa.com](https://adammucoffa.com)  
 **Engineering:** Answers are computed by a structured pandas query engine, never by the model itself. Every interface string and catalog description exists in both languages, enforced by tests. pytest suite (233 tests, including app smoke tests) with CI on GitHub Actions
 
 *The rest of this README is in Indonesian.*
