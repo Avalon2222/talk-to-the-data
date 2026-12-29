@@ -100,6 +100,7 @@ _daftar(Proyek(
              "jumlah": "jumlah data center", "beroperasi": "data center yang beroperasi", "dibangun": "data center yang sedang dibangun",
              "mw": "daya komputasi yang berjalan, MW", "mw_rencana": "daya yang direncanakan, MW",
              "listrik_gwh": "perkiraan listrik setahun, GWh", "persen_listrik_negara": "persen dari listrik nasional",
+             "listrik_resmi_gwh": "listrik menurut lembaga resmi atau analis, GWh; dahulukan kalau terisi", "tahun_resmi": "tahun angka resmi",
              "co2_g_kwh": "emisi listrik setempat, g CO2/kWh", "risiko": "risiko gabungan 0-100",
              "rawan_air": "data center di daerah bertekanan air tinggi"}, asal="web/public/data/tabel/data_center_negara.csv"),
         _ds("dc-impact-dashboard", "pue_google", "pue_google_kuartalan.csv",

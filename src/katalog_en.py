@@ -145,6 +145,8 @@ DATASET: dict[str, str] = {
 KOLOM: dict[str, str] = {
     "data center di daerah bertekanan air tinggi": "data centers where water stress is high",
     "persen dari listrik nasional": "percent of national electricity",
+    "listrik menurut lembaga resmi atau analis, GWh; dahulukan kalau terisi": "electricity according to official bodies or analysts, GWh; use first when present",
+    "tahun angka resmi": "year of the official figure",
     "data center yang sedang dibangun": "data centers under construction",
     "data center yang beroperasi": "data centers in operation",
     "jumlah data center": "number of data centers",
