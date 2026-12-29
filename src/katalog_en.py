@@ -12,7 +12,7 @@ untuk memfilter. Tes di tests/test_bahasa.py memastikan tidak ada entri yang ter
 from __future__ import annotations
 
 PROYEK: dict[str, str] = {
-    "dc-impact-dashboard": "Data centers in Indonesia, estimated power and water use, Google PUE, Meta power/water, PUE predictions.",
+    "dc-impact-dashboard": "Atlas of the world's data centers: power, water, carbon and risk; Google PUE, Meta power/water, PUE predictions.",
     "btc-news-volatility": "Daily Bitcoin price since 2020 and the major world news on its wildest days.",
     "indonesia-defense-gis": "TNI bases, outermost islands, archipelagic sea lanes, foreign bases, defense budget, and major equipment.",
     "ring-of-fire-pulse": "Earthquakes and volcanoes in Indonesia from BMKG, USGS, and MAGMA ESDM (last-30-day snapshot).",
@@ -42,8 +42,8 @@ PROYEK: dict[str, str] = {
 }
 
 DATASET: dict[str, str] = {
-    "data_center": "Data centers in Indonesia: operator, location, IT capacity (MW), status, year of operation.",
-    "parameter_asumsi": "Assumptions behind the power and water estimates: PUE, WUE, utilization, per-capita consumption.",
+    "data_center": "3,722 data centers in 120 countries. Country names are in English.",
+    "data_center_negara": "Summary of data centers per country.",
     "pue_google": "Quarterly PUE for each Google data center campus 2008-2026; 'Fleet' = the whole fleet.",
     "meta_listrik_air": "Annual electricity (MWh) and water (megaliters) for each Meta data center site 2020-2024.",
     "prediksi_pue_lokasi": "Hyperscale-class PUE/WUE predicted from a climate model for Indonesian data center locations.",
@@ -143,23 +143,37 @@ DATASET: dict[str, str] = {
 
 # Arti kolom: teks Indonesia di katalog.py → teks Inggris.
 KOLOM: dict[str, str] = {
+    "data center di daerah bertekanan air tinggi": "data centers where water stress is high",
+    "persen dari listrik nasional": "percent of national electricity",
+    "data center yang sedang dibangun": "data centers under construction",
+    "data center yang beroperasi": "data centers in operation",
+    "jumlah data center": "number of data centers",
+    "jumlah penduduk": "population",
+    "benua (bahasa Inggris)": "continent",
+    "kelengkapan bukti A-D": "how well documented, A-D",
+    "tekanan air 0-100 (tinggi mulai 60)": "water stress 0-100 (high from 60)",
+    "risiko gabungan 0-100": "combined risk 0-100",
+    "emisi listrik setempat, g CO2/kWh": "local grid emissions, g CO2/kWh",
+    "perkiraan air setahun, juta liter": "estimated water per year, million liters",
+    "perkiraan listrik setahun, GWh": "estimated electricity per year, GWh",
+    "daya yang direncanakan, MW": "planned power, MW",
+    "asal angka MW: dilaporkan/analis/peta/perkiraan": "where the MW figure comes from: dilaporkan (reported)/analis (analyst)/peta (map)/perkiraan (estimate)",
+    "daya komputasi yang berjalan, MW": "running computing power, MW",
+    "tahun mulai beroperasi, kalau diketahui": "year it opened, if known",
+    "provinsi/negara bagian": "province/state",
+    "nama negara (bahasa Inggris)": "country name",
+    "cloud/AI/kolokasi/telekomunikasi/perusahaan/publik": "cloud/AI/kolokasi (colocation)/telekomunikasi (telecom)/perusahaan/publik (enterprise and public)",
     "nama fasilitas": "facility name",
     "perusahaan pengelola": "operating company",
     "kabupaten/kota": "regency/city",
     "provinsi": "province",
     "lintang": "latitude",
     "bujur": "longitude",
-    "kapasitas IT dalam megawatt": "IT capacity in megawatts",
     "beroperasi/dibangun/direncanakan": "beroperasi (operating) / dibangun (under construction) / direncanakan (planned)",
-    "tahun mulai beroperasi (perkiraan)": "first year of operation (estimate)",
-    "kolokasi/hyperscale/dsb.": "kolokasi (colocation), hyperscale, etc.",
-    "tingkat keyakinan data: tinggi/sedang/rendah": "data confidence: tinggi (high) / sedang (medium) / rendah (low)",
-    "sumber data": "data source",
     "nama parameter": "parameter name",
     "nilai": "value",
     "satuan": "unit",
     "sumber": "source",
-    "penjelasan": "explanation",
     "kampus Google (atau Fleet)": "Google campus (or Fleet)",
     "tahun": "year",
     "kuartal 1-4": "quarter 1-4",

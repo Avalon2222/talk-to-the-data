@@ -31,7 +31,7 @@ perbaiki kalimat pertanyaannya, bukan kodenya.
 
 ### Latihan 3 — Perbaiki satu arti kolom ⭐
 
-Di `src/katalog.py`, cari kolom yang penjelasannya menurutmu kurang jelas (misalnya `keyakinan` di
+Di `src/katalog.py`, cari kolom yang penjelasannya menurutmu kurang jelas (misalnya `bukti` di
 `data_center`). Tulis ulang dalam satu kalimat pendek. Lalu jalankan:
 
 ```python

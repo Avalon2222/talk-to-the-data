@@ -81,20 +81,27 @@ def _daftar(p: Proyek) -> None:
 
 
 _daftar(Proyek(
-    "dc-impact-dashboard", "Data Center Impact Dashboard", "The machines are thirsty.",
-    "Data center Indonesia, estimasi listrik dan air, PUE Google, listrik/air Meta, prediksi PUE.",
+    "dc-impact-dashboard", "Aquarius", "The cloud is a place. It drinks.",
+    "Atlas data center dunia: listrik, air, karbon, risiko; PUE Google, listrik/air Meta, prediksi PUE.",
     (
-        _ds("dc-impact-dashboard", "data_center", "data_center_indonesia.csv",
-            "Daftar pusat data di Indonesia: operator, lokasi, kapasitas IT (MW), status, tahun beroperasi.",
-            {"nama": "nama fasilitas", "operator": "perusahaan pengelola", "kabupaten_kota": "kabupaten/kota",
-             "provinsi": "provinsi", "lat": "lintang", "lon": "bujur",
-             "kapasitas_it_mw": "kapasitas IT dalam megawatt", "status": "beroperasi/dibangun/direncanakan",
-             "tahun": "tahun mulai beroperasi (perkiraan)", "tipe": "kolokasi/hyperscale/dsb.",
-             "keyakinan": "tingkat keyakinan data: tinggi/sedang/rendah", "sumber": "sumber data"}),
-        _ds("dc-impact-dashboard", "parameter_asumsi", "parameter_asumsi.csv",
-            "Parameter asumsi perhitungan listrik dan air: PUE, WUE, utilisasi, konsumsi per kapita.",
-            {"parameter": "nama parameter", "nilai": "nilai", "satuan": "satuan", "sumber": "sumber",
-             "catatan": "penjelasan"}),
+        _ds("dc-impact-dashboard", "data_center", "data_center_dunia.csv",
+            "3.722 data center di 120 negara. negara memakai nama Inggris.",
+            {"nama": "nama fasilitas", "operator": "perusahaan pengelola", "jenis": "cloud/AI/kolokasi/telekomunikasi/perusahaan/publik",
+             "status": "beroperasi/dibangun/direncanakan", "negara": "nama negara (bahasa Inggris)", "wilayah": "provinsi/negara bagian",
+             "kota": "kota", "lat": "lintang", "lon": "bujur", "tahun": "tahun mulai beroperasi, kalau diketahui",
+             "mw": "daya komputasi yang berjalan, MW", "dasar_mw": "asal angka MW: dilaporkan/analis/peta/perkiraan",
+             "mw_rencana": "daya yang direncanakan, MW", "listrik_gwh": "perkiraan listrik setahun, GWh",
+             "air_juta_liter": "perkiraan air setahun, juta liter", "co2_g_kwh": "emisi listrik setempat, g CO2/kWh",
+             "risiko": "risiko gabungan 0-100", "risiko_air": "tekanan air 0-100 (tinggi mulai 60)",
+             "bukti": "kelengkapan bukti A-D"}, asal="web/public/data/tabel/data_center_dunia.csv"),
+        _ds("dc-impact-dashboard", "data_center_negara", "data_center_negara.csv",
+            "Ringkasan data center per negara.",
+            {"negara": "nama negara (bahasa Inggris)", "benua": "benua (bahasa Inggris)", "penduduk": "jumlah penduduk",
+             "jumlah": "jumlah data center", "beroperasi": "data center yang beroperasi", "dibangun": "data center yang sedang dibangun",
+             "mw": "daya komputasi yang berjalan, MW", "mw_rencana": "daya yang direncanakan, MW",
+             "listrik_gwh": "perkiraan listrik setahun, GWh", "persen_listrik_negara": "persen dari listrik nasional",
+             "co2_g_kwh": "emisi listrik setempat, g CO2/kWh", "risiko": "risiko gabungan 0-100",
+             "rawan_air": "data center di daerah bertekanan air tinggi"}, asal="web/public/data/tabel/data_center_negara.csv"),
         _ds("dc-impact-dashboard", "pue_google", "pue_google_kuartalan.csv",
             "PUE kuartalan tiap kampus data center Google 2008-2026; 'Fleet' = seluruh armada.",
             {"kampus": "kampus Google (atau Fleet)", "tahun": "tahun", "kuartal": "kuartal 1-4",
@@ -108,6 +115,7 @@ _daftar(Proyek(
              "pue_prediksi": "PUE prediksi", "wue_prediksi": "WUE prediksi L/kWh", "suhu_rata": "suhu rata-rata °C",
              "rh_rata": "kelembapan %", "bola_basah_rata": "suhu bola basah °C"}),
     ),
+    app="https://aquarius.adammucoffa.com",
 ))
 
 _daftar(Proyek(

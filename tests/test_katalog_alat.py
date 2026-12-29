@@ -135,7 +135,7 @@ def test_query_data_galat_untuk_llm():
 
 def test_query_data_kosong_memberi_petunjuk():
     teks, lamp = alat.Alat().jalankan("query_data", {
-        "dataset": "data_center", "filter": [{"kolom": "provinsi", "op": "==", "nilai": "Atlantis"}],
+        "dataset": "data_center", "filter": [{"kolom": "negara", "op": "==", "nilai": "Atlantis"}],
         "grafik": {"jenis": "peta"},
     })
     assert "Tidak ada baris" in teks and lamp.hasil.empty and lamp.grafik is None
