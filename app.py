@@ -11,12 +11,22 @@ llm.py (klien API + loop tool calling), bahasa.py (teks dua bahasa), tampilan.py
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
 
 import pandas as pd
 import requests
 import streamlit as st
 
-from src import alat, bahasa, grafik, katalog, llm, query, tampilan
+import src
+
+# Streamlit Cloud menahan modul src/ versi lama di memori setelah push, padahal app.py dan data/ sudah versi baru.
+# Modul yang basi dibuang di sini supaya diimpor ulang, tanpa perlu menyalakan ulang aplikasinya.
+if getattr(src, "CAP", None) != max(p.stat().st_mtime_ns for p in (Path(__file__).parent / "src").glob("*.py")):
+    for nama in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
+        del sys.modules[nama]
+
+from src import alat, bahasa, grafik, katalog, llm, query, tampilan  # noqa: E402
 
 st.set_page_config(page_title="Talk to the Data", page_icon="🛰️", layout="wide")
 
